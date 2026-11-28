@@ -9,6 +9,7 @@
  */
 
 import { difficultyOf, rivalLevel, type DifficultyId } from "./difficulty";
+import { modeOf, type RunMode } from "./mode";
 import {
   isCurrentRun,
   type MatchDetail,
@@ -42,6 +43,7 @@ export interface RunRecordMatch {
 export interface RunRecord {
   id: string;
   difficulty: DifficultyId;
+  mode: RunMode;
   outcome: RunOutcome;
   startedAt: Date;
   endedAt: Date | null;
@@ -74,6 +76,7 @@ export interface RunRow {
   id: string;
   status: "active" | "won" | "lost" | "abandoned";
   difficulty: string;
+  mode: string;
   score: number;
   matchesWon: number;
   coins: number;
@@ -145,6 +148,7 @@ export function toRunRecord(
   const base = {
     id: row.id,
     difficulty,
+    mode: modeOf(row.mode),
     outcome,
     startedAt: row.startedAt,
     endedAt: row.endedAt,

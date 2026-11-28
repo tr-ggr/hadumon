@@ -2,14 +2,12 @@ import { TRPCError } from "@trpc/server";
 import {
   and,
   asc,
-  count,
   desc,
   eq,
   gte,
   ilike,
   isNotNull,
   lt,
-  max,
   ne,
   or,
   sql,
@@ -33,6 +31,7 @@ import { users } from "~/server/db/schema/auth";
 import { profiles } from "~/server/db/schema/economy";
 import { runs } from "~/server/db/schema/runs";
 import { DIFFICULTIES, type DifficultyId } from "~/server/game/difficulty";
+import { modeOf, type RunMode } from "~/server/game/mode";
 import { LEADERBOARDS, RANKED_RUNS, rate } from "~/server/game/stats";
 
 /** Players a page of the directory lists. */
@@ -65,6 +64,7 @@ export interface BoardPlace extends PlayerCard {
 export interface FeedRun {
   id: string;
   difficulty: DifficultyId;
+  mode: RunMode;
   status: "won" | "lost" | "abandoned";
   matchesWon: number;
   matchesPlayed: number;
@@ -94,7 +94,7 @@ export const playersRouter = createTRPCRouter({
         where.push(ilike(users.name, `%${likeEscape(input.query)}%`));
       }
       const finished =
-        sql<number>`(select count(*) from ${runs} where ${runs.userId} = ${profiles.userId} and ${runs.status} <> 'active')`.mapWith(
+        sql<number>`(select count(*) from ${runs} where ${runs.userId} = ${profiles.userId} and ${runs.status} <> 'active' and ${runs.mode} = 'gauntlet')`.mapWith(
           Number,
         );
       const won =
@@ -157,12 +157,20 @@ export const playersRouter = createTRPCRouter({
         sql<number>`count(*) filter (where ${runs.status} = 'won')`.mapWith(
           Number,
         );
+      // An endless run is never won and its score has no end, so the boards
+      // rank gauntlet runs.
+      const gauntlet = sql`${runs.mode} = 'gauntlet'`;
       const tally = ctx.db
         .select({
           userId: runs.userId,
           runsWon: wonCount.as("runs_won"),
-          runsFinished: count().as("runs_finished"),
-          bestRun: max(runs.score).as("best_run"),
+          runsFinished: sql<number>`count(*) filter (where ${gauntlet})`
+            .mapWith(Number)
+            .as("runs_finished"),
+          bestRun:
+            sql<number>`coalesce(max(${runs.score}) filter (where ${gauntlet}), 0)`
+              .mapWith(Number)
+              .as("best_run"),
         })
         .from(runs)
         .where(and(...where))
@@ -243,6 +251,7 @@ export const playersRouter = createTRPCRouter({
           id: runs.id,
           userId: runs.userId,
           difficulty: runs.difficulty,
+          mode: runs.mode,
           status: runs.status,
           matchesWon: runs.matchesWon,
           matchesPlayed: runs.matchesPlayed,
@@ -265,6 +274,7 @@ export const playersRouter = createTRPCRouter({
         runs: page.map((row): FeedRun => ({
           id: row.id,
           difficulty: row.difficulty as DifficultyId,
+          mode: modeOf(row.mode),
           status: row.status === "active" ? "abandoned" : row.status,
           matchesWon: row.matchesWon,
           matchesPlayed: row.matchesPlayed,

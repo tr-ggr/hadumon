@@ -1,6 +1,7 @@
 /** How a finished run is put into words, wherever runs are listed. */
 
-import { GAUNTLET, getRival } from "~/server/game/rival";
+import { rivalAt } from "~/server/game/mode";
+import { getRival } from "~/server/game/rival";
 
 export type Ending = "won" | "lost" | "abandoned";
 
@@ -18,9 +19,9 @@ export function outcomeText(run: {
 }): string {
   if (run.status === "won") return "Won";
   if (run.status === "abandoned") return "Abandoned";
-  // A lost run stopped at the match after its last win.
-  const rivalId = GAUNTLET[run.matchesWon];
-  return rivalId ? `Lost to ${getRival(rivalId).name}` : "Lost";
+  // A lost run stopped at the match after its last win; an endless one may
+  // have gone round the tower since.
+  return `Lost to ${getRival(rivalAt(run.matchesWon)).name}`;
 }
 
 const AGO_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [

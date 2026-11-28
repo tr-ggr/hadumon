@@ -391,6 +391,7 @@ export function Nameplate({
   rivalId,
   flavor = false,
   difficulty,
+  level: playsAt,
   folds = false,
   plate = false,
   className = "",
@@ -400,6 +401,11 @@ export function Nameplate({
   flavor?: boolean;
   /** The run's tier, where the plate is across the table in a run. */
   difficulty?: DifficultyId;
+  /**
+   * The level the rival plays this match at, 0 the least; worked out from
+   * its floor and the tier if left out, which an endless run cannot be.
+   */
+  level?: number;
   /** Under 1024px the plate is its name and marks alone, on one line. */
   folds?: boolean;
   /** Marks the plate as the rival's place on the table, for what flies to it. */
@@ -412,7 +418,7 @@ export function Nameplate({
   const level =
     difficulty === undefined
       ? null
-      : rivalLevel(GAUNTLET.indexOf(rivalId), difficulty) + 1;
+      : (playsAt ?? rivalLevel(GAUNTLET.indexOf(rivalId), difficulty)) + 1;
   return (
     <div
       data-rival-plate={plate ? "" : undefined}

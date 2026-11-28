@@ -42,6 +42,7 @@ function view(change: Partial<RunView> & { setup?: boolean }): RunView {
   const { setup = true, ...rest } = change;
   return {
     difficulty: "kitten",
+    mode: "gauntlet",
     deck: [],
     stolen: [],
     relics: [],
@@ -528,6 +529,46 @@ describe("climbFits", () => {
         view({ phase: "over", outcome: "lost" }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("an endless run", () => {
+  const lap = GAUNTLET.length;
+  const endless = (change: Parameters<typeof view>[0]) =>
+    view({ mode: "endless", ...change });
+
+  it("goes up a floor of its lap once the reward is taken", () => {
+    expect(
+      climbAfter(
+        "reward",
+        endless({ matchIndex: lap + 2, results: wins(lap + 2) }),
+      ),
+    ).toEqual({ kind: "ascend", to: 2 });
+  });
+
+  it("walks in at the foot again when a lap begins, and never reaches the roof", () => {
+    const again = endless({ matchIndex: lap, results: wins(lap) });
+    expect(climbAfter("reward", again)).toEqual({ kind: "enter", to: 0 });
+    expect(
+      climbFits({ id: 1, runId: "a", kind: "enter", to: 0 }, "a", again),
+    ).toBe(true);
+    expect(
+      climbAfter(
+        "act",
+        endless({ matchIndex: lap - 1, phase: "reward", results: wins(lap) }),
+      ),
+    ).toBeNull();
+  });
+
+  it("stands on its lap's floor of the tower", () => {
+    const standing = towerStanding(
+      endless({ matchIndex: lap + 2, results: wins(lap + 2) }),
+      lap,
+    );
+    expect(standing.hadu).toBe(2);
+    expect(standing).toEqual(
+      towerStanding(view({ matchIndex: 2, results: wins(2) }), lap),
+    );
   });
 });
 

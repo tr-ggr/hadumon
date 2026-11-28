@@ -166,15 +166,41 @@ describe("earnedAchievements", () => {
     );
   });
 
+  it("keeps endless runs out of the run win rate and the best run", () => {
+    const career = careerOf(
+      [
+        run({ matchesWon: 6, matchesPlayed: 6, won: true, totalScore: 300 }),
+        run({
+          mode: "endless",
+          matchesWon: 11,
+          matchesPlayed: 12,
+          totalScore: 700,
+        }),
+      ],
+      { catsOwned: 30, packsOpened: 0, cosmeticsOwned: 0 },
+    );
+    expect(career).toMatchObject({
+      runsFinished: 2,
+      gauntletRuns: 1,
+      runsWon: 1,
+      bestRun: 300,
+      deepestEndless: 11,
+      mostWins: 11,
+      matchesWon: 17,
+    });
+  });
+
   it("can be earned all at once by a career that has done everything", () => {
     const everything: CareerStats = {
       runsFinished: 100,
+      gauntletRuns: 100,
       runsWon: 100,
       runsWonOn: { kitten: 0, stray: 0, apex: 100 },
       matchesWon: 600,
       matchesPlayed: 600,
       bestMatch: TOP_SCORE,
       bestRun: RUN_SCORE,
+      deepestEndless: 0,
       mostWins: 6,
       sweeps: 10,
       mostReclaimed: MAX_RECLAIMED,

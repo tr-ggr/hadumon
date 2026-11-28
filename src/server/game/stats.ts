@@ -21,15 +21,20 @@ export const LEADERBOARD_LABELS: Record<Leaderboard, string> = {
 
 export interface PlayerStats {
   runsFinished: number;
+  /** Gauntlet runs finished: an endless run cannot be won, so it is not ranked. */
+  gauntletRuns: number;
   runsWon: number;
-  /** Runs won over runs finished, 0 to 1; `null` before the first. */
+  /** Runs won over gauntlet runs finished, 0 to 1; `null` before the first. */
   runWinRate: number | null;
   matchesWon: number;
   matchesPlayed: number;
   /** Matches won over matches finished, 0 to 1; `null` before the first. */
   matchWinRate: number | null;
   bestMatch: number;
+  /** The best score of a gauntlet run. */
   bestRun: number;
+  /** The most matches one endless run won; 0 if none was played. */
+  deepestEndless: number;
   runsWonOn: Record<DifficultyId, number>;
 }
 
@@ -46,13 +51,15 @@ export function percent(value: number | null): string {
 export function playerStats(career: CareerStats): PlayerStats {
   return {
     runsFinished: career.runsFinished,
+    gauntletRuns: career.gauntletRuns,
     runsWon: career.runsWon,
-    runWinRate: rate(career.runsWon, career.runsFinished),
+    runWinRate: rate(career.runsWon, career.gauntletRuns),
     matchesWon: career.matchesWon,
     matchesPlayed: career.matchesPlayed,
     matchWinRate: rate(career.matchesWon, career.matchesPlayed),
     bestMatch: career.bestMatch,
     bestRun: career.bestRun,
+    deepestEndless: career.deepestEndless,
     runsWonOn: { ...career.runsWonOn },
   };
 }

@@ -7,6 +7,7 @@ import type { Achievement } from "~/server/game/achievements";
 import { getCat } from "~/server/game/cats";
 import { DIFFICULTY } from "~/server/game/difficulty";
 import { getRelic } from "~/server/game/relics";
+import { lapOf } from "~/server/game/mode";
 import { getRival } from "~/server/game/rival";
 import type { Unlock } from "~/server/game/unlocks";
 import type { RunView } from "~/server/game/view";
@@ -44,6 +45,12 @@ function headline(view: RunView): { title: string; text: string } {
     return {
       title: "Run abandoned",
       text: `You walked away after ${plural(wins, "win")}. The rivals have already forgotten.`,
+    };
+  }
+  if (view.mode === "endless" && last) {
+    return {
+      title: "Endless run over",
+      text: `${getRival(last.rivalId).name} ended it at match ${view.results.length}, on lap ${lapOf(view.results.length - 1) + 1}, after ${plural(wins, "win")}.`,
     };
   }
   return {

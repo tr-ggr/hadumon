@@ -19,6 +19,7 @@ import {
 } from "~/server/game/achievements";
 import { ownedIds } from "~/server/game/collection";
 import { difficultyOf } from "~/server/game/difficulty";
+import { modeOf } from "~/server/game/mode";
 import { deckElements, type RunSummary } from "~/server/game/run";
 
 const NO_ELEMENTS = deckElements([]);
@@ -34,6 +35,7 @@ const num = (value: unknown, fallback: number) =>
 export function careerRun(row: {
   status: string;
   difficulty: string;
+  mode: string;
   matchesWon: number;
   matchesPlayed: number;
   bestMatch: number;
@@ -43,6 +45,7 @@ export function careerRun(row: {
   const s = row.summary ?? {};
   return {
     difficulty: difficultyOf(row.difficulty).id,
+    mode: modeOf(row.mode),
     won: row.status === "won",
     matchesWon: num(s.matchesWon, row.matchesWon),
     matchesPlayed: num(s.matchesPlayed, row.matchesPlayed),
@@ -64,6 +67,7 @@ export async function careerFor(
       .select({
         status: runs.status,
         difficulty: runs.difficulty,
+        mode: runs.mode,
         matchesWon: runs.matchesWon,
         matchesPlayed: runs.matchesPlayed,
         bestMatch: runs.bestMatch,

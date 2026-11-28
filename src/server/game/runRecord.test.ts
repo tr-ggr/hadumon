@@ -77,6 +77,7 @@ function row(state: unknown): RunRow {
     id: "run-1",
     status: "lost",
     difficulty: "stray",
+    mode: "gauntlet",
     score: 110,
     matchesWon: 1,
     coins: 55,

@@ -21,6 +21,7 @@ function ended(change: Partial<RunView> & { scored?: boolean } = {}): RunView {
   const { scored = true, ...rest } = change;
   return {
     difficulty: "kitten",
+    mode: "gauntlet",
     deck: [],
     stolen: [],
     relics: [],

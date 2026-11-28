@@ -6,8 +6,10 @@
  * and then it is six matches against the rivals in `GAUNTLET`, each on a
  * deck of its own and played by the bot at the level the tier asks. The
  * board resets every match; the player's deck and relics carry through.
- * Winning a match takes one stolen card back, losing one ends the run. Like
- * the match engine, every function here is pure and returns a new state.
+ * Winning a match takes one stolen card back, losing one ends the run. An
+ * endless run (`mode.ts`) goes round the tower again after the sixth match
+ * and is only ever ended by a loss or by giving it up. Like the match
+ * engine, every function here is pure and returns a new state.
  */
 
 import { rivalPolicy } from "./bot";
@@ -29,8 +31,8 @@ import {
   type SideId,
   type Tiebreak,
 } from "./match";
+import { isFinalMatch, modeOf, rivalAt, type RunMode } from "./mode";
 import { getRelic } from "./relics";
-import { GAUNTLET } from "./rival";
 import { rivalDeck, rivalRelics } from "./rivalDecks";
 import { createRng } from "./rng";
 
@@ -152,13 +154,16 @@ export function matchDetail(state: MatchState): MatchDetail | undefined {
 
 /** The facts of a finished match that its coins are counted from. */
 export interface MatchPay {
-  /** Index into `GAUNTLET`: 0 for the first rival. */
+  /**
+   * Matches played before this one: 0 for the first rival. An endless run
+   * counts on past the top floor of the tower.
+   */
   floor: number;
   score: number;
   won: boolean;
   /** Every round goal went to the player. */
   swept: boolean;
-  /** The match was the last of the gauntlet, and won. */
+  /** The match was the last of the gauntlet, and won. Never in endless. */
   wonRun: boolean;
   difficulty: DifficultyId;
 }
@@ -181,6 +186,8 @@ export interface RunState {
   v: typeof RUN_VERSION;
   seed: string;
   difficulty: DifficultyId;
+  /** Missing on a run saved before endless existed: a gauntlet run. */
+  mode?: RunMode;
   pool: RunPool;
   /** The deck as its player built it: all 32 cards, sorted. */
   built: string[];
@@ -191,7 +198,10 @@ export interface RunState {
   relics: string[];
   /** The relics the opening chest holds. */
   chest: string[];
-  /** Index into `GAUNTLET` of the current (or next) match. */
+  /**
+   * The current (or next) match, counted from 0 over the whole run; its
+   * rival is `rivalAt(matchIndex)`.
+   */
   matchIndex: number;
   phase: RunPhase;
   match: MatchState | null;
@@ -213,6 +223,8 @@ export interface RunConfig {
   pool: RunPool;
   /** Kitten if left out. */
   difficulty?: DifficultyId;
+  /** The gauntlet if left out. */
+  mode?: RunMode;
 }
 
 /** How many cats of each element a deck holds. */
@@ -267,8 +279,7 @@ export function chestOffer(
 
 /** The match a run is at, as the engine is asked for it. */
 export function matchConfig(run: RunState): MatchConfig {
-  const rivalId = GAUNTLET[run.matchIndex];
-  if (!rivalId) throw new Error(`No rival for match ${run.matchIndex}`);
+  const rivalId = rivalAt(run.matchIndex);
   return {
     seed: `${run.seed}:m${run.matchIndex}`,
     rivalId,
@@ -294,6 +305,7 @@ export function startRun(config: RunConfig): RunState {
     v: RUN_VERSION,
     seed: config.seed,
     difficulty: difficultyOf(config.difficulty).id,
+    mode: modeOf(config.mode),
     pool: { cats: [...config.pool.cats], relics: [...config.pool.relics] },
     built,
     stolen,
@@ -347,7 +359,7 @@ const NO_ELEMENTS = deckElements([]);
  */
 export function retireRun(stored: unknown, pay: PayMatch): RunSummary {
   const old = (stored ?? {}) as Partial<
-    Pick<RunState, "difficulty" | "results">
+    Pick<RunState, "difficulty" | "mode" | "results">
   >;
   const results = Array.isArray(old.results) ? old.results : [];
   const difficulty = difficultyOf(old.difficulty).id;
@@ -366,6 +378,7 @@ export function retireRun(stored: unknown, pay: PayMatch): RunSummary {
   );
   return {
     difficulty,
+    mode: modeOf(old.mode),
     matchesWon: results.filter((r) => r?.won === true).length,
     matchesPlayed: results.length,
     won: false,
@@ -417,7 +430,7 @@ export function settleMatch(
 ): RunState {
   const result = state.result;
   if (state.phase !== "over" || !result) return { ...run, match: state };
-  const last = run.matchIndex >= GAUNTLET.length - 1;
+  const last = isFinalMatch(run.matchIndex, modeOf(run.mode));
   const goalsWon = state.goalResults.filter(
     (goal) => goal.playerPoints > goal.rivalPoints,
   ).length;
@@ -534,6 +547,8 @@ export function abandonRun(run: RunState): RunState {
 /** The facts about a run that unlock rules, coins and the `runs` row read. */
 export interface RunSummary {
   difficulty: DifficultyId;
+  /** Missing on a summary written before endless existed: the gauntlet. */
+  mode?: RunMode;
   matchesWon: number;
   /** Matches finished, the lost one included. */
   matchesPlayed: number;
@@ -553,6 +568,7 @@ export interface RunSummary {
 export function summarizeRun(run: RunState): RunSummary {
   return {
     difficulty: difficultyOf(run.difficulty).id,
+    mode: modeOf(run.mode),
     matchesWon: run.results.filter((r) => r.won).length,
     matchesPlayed: run.results.length,
     won: run.outcome === "won",

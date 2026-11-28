@@ -6,8 +6,9 @@ import { DECK_SIZE, defaultDeck, STOLEN } from "./deck";
 import { rivalLevel } from "./difficulty";
 import { IllegalAction, ROUND_TURNS } from "./match";
 import { getRelic } from "./relics";
+import { LAP, rivalAt } from "./mode";
 import { GAUNTLET } from "./rival";
-import { rivalDeck, rivalRelics } from "./rivalDecks";
+import { rivalDeck, rivalDeckSize, rivalRelics } from "./rivalDecks";
 import {
   abandonRun,
   actInRun,
@@ -319,6 +320,7 @@ describe("a run saved by an older game", () => {
   it("retires as abandoned, keeping what its won matches earned", () => {
     expect(retireRun(old, pay)).toEqual({
       difficulty: "stray",
+      mode: "gauntlet",
       matchesWon: 2,
       matchesPlayed: 2,
       won: false,
@@ -686,5 +688,86 @@ describe("the run's record", () => {
     const next = applyReward(won, choice);
     expect(next.results[0]!.reward).toEqual(choice);
     expect(won.results[0]!.reward).toBeUndefined();
+  });
+});
+
+describe("an endless run", () => {
+  const endless = (seed = "endless") => {
+    const run = startRun({ ...config(seed), mode: "endless" });
+    return openChest(run, run.chest[0]!);
+  };
+
+  it("is a gauntlet run unless it is asked for", () => {
+    expect(atChest().mode).toBe("gauntlet");
+    expect(endless().mode).toBe("endless");
+    expect(summarizeRun(endless()).mode).toBe("endless");
+  });
+
+  it("deals the same opening as a gauntlet run from the same seed", () => {
+    const plain = newRun("same");
+    const run = endless("same");
+    expect(run.stolen).toEqual(plain.stolen);
+    expect(run.chest).toEqual(plain.chest);
+    expect(matchConfig(run)).toEqual(matchConfig(plain));
+  });
+
+  it("goes round the tower again after the sixth win, and is never won", () => {
+    const { asked, record } = recorder();
+    let run = endless();
+    const laps = LAP + 2;
+    for (let i = 0; i < laps; i++) {
+      expect(run.match?.rivalId).toBe(GAUNTLET[i % LAP]);
+      run = finishMatch(run, true, record);
+      expect(run.phase).toBe("reward");
+      run = chooseReward(run, {
+        reclaim: run.reward!.reclaim[0] ?? null,
+        relic: run.reward!.relics[0] ?? null,
+        trim: null,
+      });
+    }
+    expect(run.matchIndex).toBe(laps);
+    expect(run.phase).toBe("match");
+    expect(run.outcome).toBeNull();
+    expect(run.results.map((r) => r.rivalId)).toEqual(
+      Array.from({ length: laps }, (_, i) => rivalAt(i)),
+    );
+    // The floor counts on past the tower; no match is the run won.
+    expect(asked.map((facts) => facts.floor)).toEqual(
+      Array.from({ length: laps }, (_, i) => i),
+    );
+    expect(asked.every((facts) => !facts.wonRun)).toBe(true);
+    // Every stolen card can come back, one a win.
+    expect(run.stolen).toHaveLength(0);
+    expect(run.deck).toHaveLength(DECK_SIZE);
+    expect(matchConfig(run).level).toBe(rivalLevel(laps, "kitten"));
+    expect(matchConfig(run).rival.deck).toHaveLength(DECK_SIZE);
+  });
+
+  it("ends lost at the first match lost, however far it went", () => {
+    let run = endless("lose");
+    for (let i = 0; i < LAP; i++) {
+      run = chooseReward(finishMatch(run, true), NOTHING);
+    }
+    run = finishMatch(run, false);
+    expect(run.phase).toBe("over");
+    expect(run.outcome).toBe("lost");
+    expect(summarizeRun(run)).toMatchObject({
+      mode: "endless",
+      matchesWon: LAP,
+      matchesPlayed: LAP + 1,
+      won: false,
+    });
+  });
+});
+
+describe("a rival's deck", () => {
+  it("grows a card a match until it is a whole built deck", () => {
+    expect(rivalDeckSize(0)).toBe(DECK_SIZE - STOLEN);
+    expect(rivalDeckSize(5)).toBe(DECK_SIZE - STOLEN + 5);
+    expect(rivalDeckSize(STOLEN)).toBe(DECK_SIZE);
+    expect(rivalDeckSize(40)).toBe(DECK_SIZE);
+    expect(rivalDeck(rivalAt(40), 40, pool.cats, defaultDeck()).length).toBe(
+      DECK_SIZE,
+    );
   });
 });

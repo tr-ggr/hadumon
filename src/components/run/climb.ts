@@ -1,3 +1,4 @@
+import { floorOf } from "~/server/game/mode";
 import { getRival } from "~/server/game/rival";
 import type { RunView } from "~/server/game/view";
 
@@ -20,7 +21,10 @@ export interface ClimbRecord {
   /** The run the climb belongs to; shown for any other, it is stale. */
   runId: string;
   kind: ClimbKind;
-  /** The floor arrived at, as a match index. The roof is one past the last. */
+  /**
+   * The floor arrived at, 0 the first. The roof is one past the last. An
+   * endless run walks in at the foot again for every lap.
+   */
   to: number;
 }
 
@@ -145,7 +149,8 @@ type Trigger = "start" | "reward" | "act";
 
 /**
  * The climb an answered mutation calls for, if any. Losing a match climbs
- * nowhere, and a win short of the last waits for the reward to be taken.
+ * nowhere, and a win short of the last waits for the reward to be taken. An
+ * endless run past the top floor walks in at the foot again.
  */
 export function climbAfter(
   trigger: Trigger,
@@ -160,7 +165,14 @@ export function climbAfter(
   if (trigger === "start") {
     return view.matchIndex === 0 ? { kind: "enter", to: 0 } : null;
   }
-  return view.matchIndex > 0 && view.matchIndex < view.gauntlet.length
+  if (view.matchIndex <= 0) return null;
+  if (view.mode === "endless") {
+    const floor = floorOf(view.matchIndex);
+    return floor === 0
+      ? { kind: "enter", to: 0 }
+      : { kind: "ascend", to: floor };
+  }
+  return view.matchIndex < view.gauntlet.length
     ? { kind: "ascend", to: view.matchIndex }
     : null;
 }
@@ -176,8 +188,10 @@ export function climbFits(
   return (
     view.phase === "match" &&
     view.match?.phase === "setup" &&
-    view.matchIndex === climb.to &&
-    (climb.kind === "ascend" || view.results.length === 0)
+    floorOf(view.matchIndex) === climb.to &&
+    (view.mode === "endless" || view.matchIndex === climb.to) &&
+    (climb.kind === "ascend" ||
+      view.results.length % view.gauntlet.length === 0)
   );
 }
 
@@ -256,7 +270,8 @@ export function towerStanding(
       roofFlag: true,
     };
   }
-  const floor = Math.min(Math.max(run.matchIndex, 0), floors - 1);
+  // An endless run is on its lap's floor of the same tower.
+  const floor = Math.min(floorOf(run.matchIndex), floors - 1);
   return run.phase === "reward"
     ? {
         hadu: floor,

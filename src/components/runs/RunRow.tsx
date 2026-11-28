@@ -4,6 +4,7 @@ import { HaduAvatar } from "~/components/HaduAvatar";
 import { TableLink } from "~/components/ui";
 import { difficultyOf } from "~/server/game/difficulty";
 import type { Look } from "~/server/game/cosmetics";
+import { MODE, modeOf } from "~/server/game/mode";
 import { GAUNTLET } from "~/server/game/rival";
 
 import { ENDING_TAG, outcomeText, plural, type Ending } from "./runText";
@@ -12,6 +13,8 @@ import { When } from "./When";
 export interface RunRowData {
   id: string;
   difficulty: string;
+  /** Missing reads as the gauntlet. */
+  mode?: string;
   status: Ending;
   matchesWon: number;
   score: number;
@@ -41,6 +44,7 @@ export function RunRow({
   player?: RunRowPlayer;
 }) {
   const ended = run.endedAt ?? run.startedAt;
+  const endless = modeOf(run.mode) === "endless";
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
@@ -49,6 +53,7 @@ export function RunRow({
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <p className="min-w-0 font-bold break-words">
             {difficultyOf(run.difficulty).name}
+            {endless ? `, ${MODE.endless.name.toLowerCase()}` : ""}
           </p>
           <span
             className={`border-ink border-2 px-1.5 text-xs leading-5 font-black ${ENDING_TAG[run.status]}`}
@@ -57,7 +62,10 @@ export function RunRow({
           </span>
         </div>
         <p className="text-ink-soft text-sm tabular-nums">
-          {run.matchesWon} of {GAUNTLET.length} won · score {run.score}
+          {endless
+            ? `${run.matchesWon} won`
+            : `${run.matchesWon} of ${GAUNTLET.length} won`}{" "}
+          · score {run.score}
           {typeof run.coins === "number"
             ? ` · ${plural(run.coins, "coin")}`
             : ""}{" "}

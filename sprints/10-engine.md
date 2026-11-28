@@ -15,6 +15,7 @@ Everything is pure, deterministic, and safe to import in client components.
 | `bot/` | The rival's mind: `observe(state, me)` and `imagine(seen, rng)` (`observe.ts`), `evaluate` (`eval.ts`), `LEVELS` and `botAt(level, style)` (`levels.ts`), `STYLES` (`styles.ts`), `rivalPolicy` and `standIn(level)` (`index.ts`), `playMatch`, `faceOff` and `playGauntlet` for measuring (`arena.ts`). See `sprints/14-real-rival.md` |
 | `goals.ts` | `getGoal(id)` → `{ name, text, count(side) }` |
 | `relics.ts` | `getRelic(id)` → `{ name, text }`, `RELIC_LIST`, `Mods`, `NO_MODS`, `combineMods(relicIds, extra)` (the relics' rule changes summed, with a tier's laid on top) |
+| `mode.ts` | `RUN_MODES` (`gauntlet`, `endless`), `RunMode`, `MODE`, `MODE_LIST` (`{ id, name, text }`), `modeOf(value)` (anything that is not a mode is the gauntlet), `LAP` (6), `floorOf(matchIndex)` and `lapOf(matchIndex)` (where an endless match stands on the tower), `rivalAt(matchIndex)`, `isFinalMatch(matchIndex, mode)`, `matchLabel(matchIndex, mode)` ("Match 3 of 6", "Match 9, lap 2") |
 | `difficulty.ts` | `DIFFICULTIES` (`kitten`, `stray`, `apex`), `DifficultyId`, `DIFFICULTY`, `DIFFICULTY_LIST` (`{ id, name, text, rank }`), `isDifficulty(value)`, `difficultyOf(value)` (anything that is not a tier is Kitten), `isAtLeast(value, tier)`, `rivalLevel(matchIndex, tier)` (0 to 7), `LEVEL_COUNT` (8). A tier is its rank and nothing else |
 | `rival.ts` | `getRival(id)` → `{ name, boss, theme, trait, flavor }`, `RIVAL_LIST`, `GAUNTLET` |
 | `rivalDecks.ts` | `rivalDeck(rivalId, matchIndex, pool, built)` (the cats the player owns, and the deck the player built), `rarityMix(built, size)`, `rivalRelics(rivalId)` (its clan's charm), `themeOf(rivalId)`, `RIVAL_DECK` (16) |
@@ -54,14 +55,14 @@ The player's seat is laid flat: `phase` (`setup` / `turn` / `pending` / `over`),
 
 ### `RunView`
 
-`difficulty` (`kitten` / `stray` / `apex`), `deck` (sorted cat ids), `stolen` (the cards the rivals still hold, sorted), `relics`, `chest` (three relic ids while the chest waits, else `null`), `matchIndex` (0–5), `gauntlet` (six rival ids), `phase` (`chest` / `match` / `reward` / `over`), `match`, `reward` (`{ reclaim, relics, canTrim }`), `results` (`{ rivalId, player, rival, won, goalsWon, goals }[]`), `outcome` (`won` / `lost` / `abandoned` / `null`). The seed, the pool and the deck as built are never sent.
+`difficulty` (`kitten` / `stray` / `apex`), `mode` (`gauntlet` / `endless`), `deck` (sorted cat ids), `stolen` (the cards the rivals still hold, sorted), `relics`, `chest` (three relic ids while the chest waits, else `null`), `matchIndex` (0–5 in the gauntlet; counting on past 5 in endless, `floorOf` and `lapOf` place it on the tower), `gauntlet` (six rival ids: the tower's floors), `phase` (`chest` / `match` / `reward` / `over`), `match`, `reward` (`{ reclaim, relics, canTrim }`), `results` (`{ rivalId, player, rival, won, goalsWon, goals }[]`), `outcome` (`won` / `lost` / `abandoned` / `null`). The seed, the pool and the deck as built are never sent.
 
 ## API: `src/server/api/routers/`
 
 | Procedure | Input | Returns |
 |-----------|-------|---------|
 | `run.current` (query) | — | `RunSnapshot \| null`: `{ id, version, view }` |
-| `run.start` | `{ difficulty }` (defaults to `kitten`) | `RunSnapshot`, in phase `chest`. Plays the saved deck; a deck that is not legal is refused |
+| `run.start` | `{ difficulty, mode }` (default `kitten` and `gauntlet`) | `RunSnapshot`, in phase `chest`. Plays the saved deck; a deck that is not legal is refused |
 | `run.openChest` | `{ version, relic }` | `RunUpdate`, at the first match's keep |
 | `run.act` | `{ version, action }` | `RunUpdate`: `{ id, version, view, events, beats, unlocked, coins }` (`beats`: one `RivalBeat` per rival action in `events`, in order; `coins`: what the run paid, a number once it has ended and `null` until then) |
 | `run.chooseReward` | `{ version, reclaim, relic, trim }` (each an id or `null`) | `RunUpdate` |

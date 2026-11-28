@@ -38,6 +38,8 @@ export const runs = createTable(
     status: runStatusEnum("status").notNull().default("active"),
     /** A `DifficultyId`. Runs from before tiers existed are Kitten runs. */
     difficulty: text("difficulty").notNull().default("kitten"),
+    /** A `RunMode`. Runs from before endless existed are gauntlet runs. */
+    mode: text("mode").notNull().default("gauntlet"),
     seed: text("seed").notNull(),
     version: integer("version").notNull().default(0),
     state: jsonb("state").$type<RunState>().notNull(),

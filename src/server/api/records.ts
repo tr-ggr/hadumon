@@ -8,6 +8,7 @@ import { profiles } from "~/server/db/schema/economy";
 import { achievements, runs, unlocks } from "~/server/db/schema/runs";
 import { getAchievement, isAchievementKey } from "~/server/game/achievements";
 import { DIFFICULTIES, type DifficultyId } from "~/server/game/difficulty";
+import { modeOf, RUN_MODES, type RunMode } from "~/server/game/mode";
 import { toRunRecord, type RunRecord } from "~/server/game/runRecord";
 import {
   UNLOCK_KINDS,
@@ -28,6 +29,7 @@ export const historyInput = z.object({
   limit: z.number().int().min(1).max(50).default(10),
   cursor: runCursor.nullish(),
   difficulty: z.enum(DIFFICULTIES).optional(),
+  mode: z.enum(RUN_MODES).optional(),
   outcome: z.enum(ENDINGS).optional(),
 });
 export type HistoryInput = z.infer<typeof historyInput>;
@@ -35,6 +37,7 @@ export type HistoryInput = z.infer<typeof historyInput>;
 export interface PastRun {
   id: string;
   difficulty: DifficultyId;
+  mode: RunMode;
   status: (typeof ENDINGS)[number];
   matchesWon: number;
   matchesPlayed: number;
@@ -62,6 +65,7 @@ export async function historyOf(
     ne(runs.status, "active"),
   ];
   if (input.difficulty) where.push(eq(runs.difficulty, input.difficulty));
+  if (input.mode) where.push(eq(runs.mode, input.mode));
   if (input.outcome) where.push(eq(runs.status, input.outcome));
   if (input.cursor) {
     where.push(
@@ -78,6 +82,7 @@ export async function historyOf(
     .select({
       id: runs.id,
       difficulty: runs.difficulty,
+      mode: runs.mode,
       status: runs.status,
       matchesWon: runs.matchesWon,
       matchesPlayed: runs.matchesPlayed,
@@ -93,6 +98,7 @@ export async function historyOf(
   const page = rows.slice(0, input.limit).map((row): PastRun => ({
     ...row,
     difficulty: row.difficulty as DifficultyId,
+    mode: modeOf(row.mode),
     status: row.status === "active" ? "abandoned" : row.status,
     coins: owner ? row.coins : null,
   }));
@@ -138,6 +144,7 @@ export async function recordOf(
       runsPublic: profiles.runsPublic,
       status: runs.status,
       difficulty: runs.difficulty,
+      mode: runs.mode,
       score: runs.score,
       matchesWon: runs.matchesWon,
       coins: runs.coins,

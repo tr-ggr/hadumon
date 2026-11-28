@@ -1,0 +1,1 @@
+ALTER TABLE "hadumon_runs" ADD COLUMN "mode" text DEFAULT 'gauntlet' NOT NULL;

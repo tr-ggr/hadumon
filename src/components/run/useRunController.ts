@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { useToast } from "~/components/ui";
 import type { DifficultyId } from "~/server/game/difficulty";
+import type { RunMode } from "~/server/game/mode";
 import type { Action, MatchEvent } from "~/server/game/match";
 import type { RewardChoice } from "~/server/game/run";
 import type { MatchView, RivalBeat } from "~/server/game/view";
@@ -297,7 +298,8 @@ export function useRunController() {
         : null,
     finishOpening,
     dismissGoal: () => setRecap((prev) => ({ ...prev, goal: null })),
-    start: (difficulty: DifficultyId) => start.mutate({ difficulty }),
+    start: (difficulty: DifficultyId, mode: RunMode) =>
+      start.mutate({ difficulty, mode }),
     openChest: (relic: string) => {
       if (version !== undefined) chest.mutate({ version, relic });
     },

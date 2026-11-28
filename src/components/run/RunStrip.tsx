@@ -1,4 +1,5 @@
 import { DIFFICULTY } from "~/server/game/difficulty";
+import { floorOf, lapOf, MODE } from "~/server/game/mode";
 import { getRival } from "~/server/game/rival";
 import type { RunView } from "~/server/game/view";
 
@@ -7,7 +8,8 @@ import { plural } from "./describe";
 /**
  * The gauntlet as a track of six markers: lime for a rival beaten, coral for
  * the one across the table (or the one that ended the run), a printed space
- * for those to come. Bosses stand a little taller.
+ * for those to come. Bosses stand a little taller. An endless run shows the
+ * lap it is on, and the track starts again with every lap.
  */
 export function GauntletTrack({
   run,
@@ -15,27 +17,50 @@ export function GauntletTrack({
   className = "",
 }: {
   /** A run, or as much of one as there is: no run is no results at all. */
-  run: Pick<RunView, "gauntlet" | "matchIndex" | "results">;
+  run: Pick<RunView, "gauntlet" | "matchIndex" | "results"> &
+    Partial<Pick<RunView, "mode">>;
   /** The run has ended, so no rival is across the table any more. */
   over?: boolean;
   className?: string;
 }) {
   const wins = run.results.filter((result) => result.won).length;
-  const currentId = run.gauntlet[run.matchIndex];
+  const endless = run.mode === "endless";
+  // An endless run shows the lap it is on. While a reward waits, the match
+  // index is still the one just won, so a lap's last win is shown on it.
+  const lap = endless ? lapOf(run.matchIndex) : 0;
+  const results = run.results.slice(lap * run.gauntlet.length);
+  const at = endless
+    ? run.matchIndex - lap * run.gauntlet.length
+    : run.matchIndex;
+  const currentId = run.gauntlet[floorOf(run.matchIndex)];
   const current = currentId ? getRival(currentId) : null;
+  const lapText = endless ? `${MODE.endless.name}, lap ${lap + 1}. ` : "";
   return (
     <ol
       aria-label={
         over
-          ? `${plural(wins, "rival")} of ${run.gauntlet.length} beaten.`
-          : `Match ${Math.min(run.matchIndex + 1, run.gauntlet.length)} of ${run.gauntlet.length}, against ${current?.name}. ${plural(wins, "rival")} beaten.`
+          ? endless
+            ? `${MODE.endless.name}: ${plural(wins, "rival")} beaten.`
+            : `${plural(wins, "rival")} of ${run.gauntlet.length} beaten.`
+          : endless
+            ? `${lapText}Match ${run.matchIndex + 1}, against ${current?.name}. ${plural(wins, "rival")} beaten.`
+            : `Match ${Math.min(run.matchIndex + 1, run.gauntlet.length)} of ${run.gauntlet.length}, against ${current?.name}. ${plural(wins, "rival")} beaten.`
       }
       className={`flex items-end gap-1.5 ${className}`}
     >
+      {endless ? (
+        <li
+          aria-hidden
+          title={`Lap ${lap + 1}`}
+          className="text-print text-ink border-ink bg-sky-soft piece grid h-7 shrink-0 place-items-center border-2 px-1 text-sm whitespace-nowrap"
+        >
+          ∞{lap + 1}
+        </li>
+      ) : null}
       {run.gauntlet.map((rivalId, index) => {
         const rival = getRival(rivalId);
-        const result = run.results[index];
-        const here = !over && !result && index === run.matchIndex;
+        const result = results[index];
+        const here = !over && !result && index === at;
         const state = result
           ? result.won
             ? "beaten"

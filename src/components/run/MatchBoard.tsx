@@ -18,6 +18,7 @@ import {
   type Essence,
   type SlotRef,
 } from "~/server/game/match";
+import { matchLabel } from "~/server/game/mode";
 import type { MatchView, RunView } from "~/server/game/view";
 
 import { BoardRow } from "./BoardRow";
@@ -792,9 +793,7 @@ export function MatchBoard({
           the table and outside everything on it that shakes. */}
       <TurnPhone />
       <div aria-hidden data-fx-layer className="fx-layer" />
-      <h1 className="sr-only">
-        Match {run.matchIndex + 1} of {run.gauntlet.length}
-      </h1>
+      <h1 className="sr-only">{matchLabel(run.matchIndex, run.mode)}</h1>
 
       {/* The rail: theirs above the line, yours below it. Under `lg` its
           parts fall into the one column, and the turn is shown in the dock. */}

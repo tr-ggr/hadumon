@@ -13,7 +13,8 @@ import { RelicTile } from "~/components/run/pieces";
 import { COIN_COLOR } from "~/components/sprites/palettes";
 import { Board, BoardSkeleton, TableButton, TableLink } from "~/components/ui";
 import { getCat, ROW_LABELS, ROWS } from "~/server/game/cats";
-import { difficultyOf } from "~/server/game/difficulty";
+import { difficultyOf, LEVEL_COUNT } from "~/server/game/difficulty";
+import { MODE } from "~/server/game/mode";
 import { getGoal } from "~/server/game/goals";
 import type { ScoreBreakdown } from "~/server/game/match";
 import { getRelic } from "~/server/game/relics";
@@ -130,13 +131,17 @@ export function RunRecordView({
 
 function Overview({ run }: { run: Record }) {
   const tier = difficultyOf(run.difficulty);
+  const endless = run.mode === "endless";
   const took = duration(run.startedAt, run.endedAt);
   return (
     <Board title="The run">
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <PlayerTag player={run.player} size={48} />
-          <span className="font-bold">{tier.name}</span>
+          <span className="font-bold">
+            {tier.name}
+            {endless ? `, ${MODE.endless.name.toLowerCase()}` : ""}
+          </span>
           <span
             className={`border-ink border-2 px-1.5 text-xs leading-5 font-black ${ENDING_TAG[run.outcome]}`}
           >
@@ -147,7 +152,11 @@ function Overview({ run }: { run: Record }) {
           <Fact label="Run score" value={String(run.score)} />
           <Fact
             label="Matches won"
-            value={`${run.matchesWon} / ${GAUNTLET.length}`}
+            value={
+              endless
+                ? String(run.matchesWon)
+                : `${run.matchesWon} / ${GAUNTLET.length}`
+            }
           />
           {run.coins !== null ? (
             <Fact
@@ -168,8 +177,10 @@ function Overview({ run }: { run: Record }) {
               , ended <When date={run.endedAt} time />
             </>
           ) : null}
-          {took ? `, ${took} in all.` : "."} Rivals played at levels{" "}
-          {tier.rank + 1} to {tier.rank + GAUNTLET.length}.
+          {took ? `, ${took} in all.` : "."}{" "}
+          {endless
+            ? `Rivals played from level ${tier.rank + 1} up to ${LEVEL_COUNT}, going round the tower until the run ended.`
+            : `Rivals played at levels ${tier.rank + 1} to ${tier.rank + GAUNTLET.length}.`}
         </p>
       </div>
     </Board>

@@ -32,6 +32,7 @@ import {
   type TurnMove,
 } from "./match";
 import type { Mods } from "./relics";
+import { modeOf, type RunMode } from "./mode";
 import { GAUNTLET } from "./rival";
 import type {
   MatchRecord,
@@ -114,6 +115,8 @@ export interface MatchView {
 
 export interface RunView {
   difficulty: DifficultyId;
+  /** `gauntlet`, or `endless` for a run that goes round the tower again. */
+  mode: RunMode;
   /** Deck contents in a fixed order; the draw order stays on the server. */
   deck: string[];
   /** The cards of the built deck the rivals still hold, sorted. */
@@ -121,7 +124,12 @@ export interface RunView {
   relics: string[];
   /** The relics in the opening chest, while it waits to be opened. */
   chest: string[] | null;
+  /**
+   * The current match, counted over the whole run. In an endless run it goes
+   * past the tower's floors: `floorOf` and `lapOf` in `mode.ts` place it.
+   */
   matchIndex: number;
+  /** The tower's floors, one rival a floor: one lap of an endless run. */
   gauntlet: readonly string[];
   phase: RunPhase;
   match: MatchView | null;
@@ -215,6 +223,7 @@ export function toRunView(run: RunState): RunView {
   // The seed, the pool and the deck as it was built stay on the server.
   return {
     difficulty: difficultyOf(run.difficulty).id,
+    mode: modeOf(run.mode),
     deck: [...run.deck].sort(),
     stolen: [...run.stolen].sort(),
     relics: run.relics,

@@ -8,6 +8,7 @@ import { RelicIcon } from "~/components/RelicIcon";
 import { getCat } from "~/server/game/cats";
 import { ELEMENT_LABELS } from "~/server/game/elements";
 import { getRelic } from "~/server/game/relics";
+import { rivalAt } from "~/server/game/mode";
 import { getRival } from "~/server/game/rival";
 import {
   MIN_DECK,
@@ -69,9 +70,9 @@ export function RewardPick({
   const { step, index, count, isFirst, next, back, goTo, heading } =
     useSteps(steps);
 
-  const rivalName = getRival(run.gauntlet[run.matchIndex] ?? "alley-tom").name;
-  const nextRivalId = run.gauntlet[run.matchIndex + 1];
-  const nextRival = nextRivalId ? getRival(nextRivalId) : null;
+  const rivalName = getRival(rivalAt(run.matchIndex)).name;
+  // A reward is only offered with a match still to come.
+  const nextRival = getRival(rivalAt(run.matchIndex + 1));
   const deckAfter = run.deck.length + (reclaim ? 1 : 0) - (trim ? 1 : 0);
   const stolenAfter = run.stolen.length - (reclaim ? 1 : 0);
 

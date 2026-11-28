@@ -10,6 +10,7 @@ import { RunRow } from "~/components/runs/RunRow";
 import { useLook } from "~/components/skins/SkinProvider";
 import { Board, Skeleton, TableButton, TableLink } from "~/components/ui";
 import { difficultyOf } from "~/server/game/difficulty";
+import { matchLabel, rivalAt } from "~/server/game/mode";
 import { GAUNTLET, getRival } from "~/server/game/rival";
 import { api, type RouterOutputs } from "~/trpc/react";
 
@@ -231,15 +232,14 @@ function RunInProgress({
   snapshot: RunSnapshot;
 }) {
   const { view } = snapshot;
-  const tier = `A ${difficultyOf(view.difficulty).name} run`;
-  const total = view.gauntlet.length;
+  const tier = `A ${difficultyOf(view.difficulty).name}${view.mode === "endless" ? " endless" : ""} run`;
   const rewardDue = view.phase === "reward";
   const chestDue = view.phase === "chest";
   // While a reward is waiting, `matchIndex` still points at the match just won.
   const upcoming = rewardDue ? view.matchIndex + 1 : view.matchIndex;
-  const rivalId = view.gauntlet[upcoming] ?? GAUNTLET[0]!;
+  const rivalId = rivalAt(upcoming);
   const rival = getRival(rivalId);
-  const place = `match ${upcoming + 1} of ${total}`;
+  const place = matchLabel(upcoming, view.mode).toLowerCase();
 
   return (
     <Menu

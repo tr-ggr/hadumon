@@ -6,6 +6,7 @@ import { EssencePip } from "~/components/cats/CatCard";
 import { word } from "~/components/landing/words";
 import { ELEMENTS, FOOD_LABELS, type Element } from "~/server/game/elements";
 import { SETUP_KEEP, type Action } from "~/server/game/match";
+import { matchLabel } from "~/server/game/mode";
 import type { MatchView, RunView } from "~/server/game/view";
 
 import { CatDetail, CatPick } from "./CatPick";
@@ -102,9 +103,7 @@ export function SetupKeep({
     <>
       <TableArea className="space-y-4">
         {runStrip}
-        <h1 className="sr-only">
-          Match {matchNumber} of {run.gauntlet.length}
-        </h1>
+        <h1 className="sr-only">{matchLabel(run.matchIndex, run.mode)}</h1>
 
         {step === "rival" ? (
           <section className="fitted:my-auto space-y-3">
@@ -118,6 +117,7 @@ export function SetupKeep({
               <Nameplate
                 rivalId={match.rivalId}
                 difficulty={run.difficulty}
+                level={match.rival.level}
                 flavor
                 className="self-start"
               />

@@ -25,6 +25,7 @@ import { ROWS } from "~/server/game/cats";
 import { gainCards, ownedIds } from "~/server/game/collection";
 import { describeProblem, validateDeck } from "~/server/game/deck";
 import { DIFFICULTIES } from "~/server/game/difficulty";
+import { RUN_MODES } from "~/server/game/mode";
 import { profiles } from "~/server/db/schema/economy";
 import { ELEMENTS } from "~/server/game/elements";
 import {
@@ -389,11 +390,17 @@ export const runRouter = createTRPCRouter({
   ),
 
   /**
-   * Starts a run with the deck the account has saved. A deck that is no
-   * longer legal is refused, never mended: its owner is sent to fix it.
+   * Starts a run with the deck the account has saved, on a tier and in a
+   * mode. A deck that is no longer legal is refused, never mended: its
+   * owner is sent to fix it.
    */
   start: protectedProcedure
-    .input(z.object({ difficulty: z.enum(DIFFICULTIES).default("kitten") }))
+    .input(
+      z.object({
+        difficulty: z.enum(DIFFICULTIES).default("kitten"),
+        mode: z.enum(RUN_MODES).default("gauntlet"),
+      }),
+    )
     .mutation(async ({ ctx, input }): Promise<RunSnapshot> => {
       const userId = ctx.user.id;
       return ctx.db.transaction(async (tx) => {
@@ -419,11 +426,18 @@ export const runRouter = createTRPCRouter({
           deck: deck.cards,
           pool: { cats: ownedIds(owned), relics: relicsFromUnlocks(held) },
           difficulty: input.difficulty,
+          mode: input.mode,
         });
         // The partial unique index refuses a second active run.
         const [run] = await tx
           .insert(runs)
-          .values({ userId, difficulty: input.difficulty, seed, state })
+          .values({
+            userId,
+            difficulty: input.difficulty,
+            mode: input.mode,
+            seed,
+            state,
+          })
           .onConflictDoNothing()
           .returning();
         if (!run) {

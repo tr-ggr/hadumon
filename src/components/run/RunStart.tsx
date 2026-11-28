@@ -8,6 +8,7 @@ import {
   difficultyOf,
   type DifficultyId,
 } from "~/server/game/difficulty";
+import { MODE, MODE_LIST, modeOf, type RunMode } from "~/server/game/mode";
 import { GAUNTLET, getRival } from "~/server/game/rival";
 import { api } from "~/trpc/react";
 
@@ -22,9 +23,12 @@ const lastDifficulty = stored<DifficultyId>(
   (raw) => difficultyOf(raw).id,
 );
 
+/** The mode of the last run started here, offered again the next time. */
+const lastMode = stored<RunMode>("hadumon:mode", (raw) => modeOf(raw));
+
 export interface RunStartProps {
   busy: boolean;
-  onStart: (difficulty: DifficultyId) => void;
+  onStart: (difficulty: DifficultyId, mode: RunMode) => void;
 }
 
 /**
@@ -35,6 +39,7 @@ export function RunStart({ busy, onStart }: RunStartProps) {
   const deck = api.collection.deck.useQuery();
   const difficulty = useStored(lastDifficulty);
   const tier = DIFFICULTY[difficulty];
+  const mode = useStored(lastMode);
   const firstRival = getRival(GAUNTLET[0] ?? "alley-tom");
   const problems = deck.data?.problems ?? [];
   const ready = deck.data !== undefined && problems.length === 0;
@@ -51,6 +56,32 @@ export function RunStart({ busy, onStart }: RunStartProps) {
             the run is over.
           </p>
         </header>
+
+        <section aria-labelledby="mode-heading" className="space-y-2.5">
+          <h2 id="mode-heading" className="text-print text-ink text-xl">
+            How long
+          </h2>
+          <ul className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2">
+            {MODE_LIST.map((option) => {
+              const selected = option.id === mode;
+              return (
+                <li key={option.id}>
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => lastMode.write(option.id)}
+                    className={`piece border-ink text-ink flex h-full min-h-14 w-full flex-col justify-center gap-1 border-2 px-3 py-2 text-left ${selected ? "bg-lime is-pressed" : "bg-cream hover:bg-sky-soft"}`}
+                  >
+                    <span className="text-print text-xl">{option.name}</span>
+                    <span className="text-xs leading-snug font-semibold">
+                      {option.text}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
         <section aria-labelledby="tier-heading" className="space-y-2.5 pb-1.5">
           <h2 id="tier-heading" className="text-print text-ink text-xl">
@@ -134,13 +165,13 @@ export function RunStart({ busy, onStart }: RunStartProps) {
           {deck.isLoading
             ? "Loading your deck."
             : ready
-              ? `${tier.name}. First across the table: ${firstRival.name}.`
+              ? `${tier.name}, ${MODE[mode].name.toLowerCase()}. First across the table: ${firstRival.name}.`
               : "Mend the deck on its own page, then come back."}
         </p>
         <TableButton
           size="md"
           disabled={busy || !ready}
-          onClick={() => onStart(difficulty)}
+          onClick={() => onStart(difficulty, mode)}
           className="sm:shrink-0"
         >
           {busy ? "Setting out…" : "Start the run"}

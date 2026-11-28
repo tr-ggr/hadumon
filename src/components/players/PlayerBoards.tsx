@@ -47,7 +47,7 @@ export function StatsBoard({ stats }: { stats: PlayerStats }) {
             <Stat
               value={percent(stats.runWinRate)}
               label="Runs won"
-              note={`${stats.runsWon} of ${stats.runsFinished}`}
+              note={`${stats.runsWon} of ${stats.gauntletRuns}`}
             />
             <Stat
               value={percent(stats.matchWinRate)}
@@ -62,6 +62,9 @@ export function StatsBoard({ stats }: { stats: PlayerStats }) {
             {DIFFICULTY_LIST.map(
               (tier) => `${tier.name} ${stats.runsWonOn[tier.id]}`,
             ).join(" · ")}
+            {stats.deepestEndless > 0
+              ? ` · Deepest endless run: ${stats.deepestEndless} won`
+              : ""}
           </p>
         </>
       )}

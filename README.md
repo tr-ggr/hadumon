@@ -10,7 +10,9 @@ right to left, in the manner of base-game Wingspan. Win a match and one stolen
 card comes back. Lose one and the run is over. Between matches the run is
 shown as a tower of six floors: your hadu climbs one for every win, past a
 rival at each window, to the roof, full screen, with a camera that follows it
-up and a title card for whoever it meets.
+up and a title card for whoever it meets. Pick **endless** instead and the
+tower goes round again after the sixth win, its rivals at the top level, until
+you lose.
 
 A finished run pays **coins**, coins open **packs**, and packs fill the
 collection your deck is built from and dress your hadu, your table and the

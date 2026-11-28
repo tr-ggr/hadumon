@@ -23,6 +23,7 @@ export const MAX_RECLAIMED = GAUNTLET.length - 1;
 export type CareerRun = Pick<
   RunSummary,
   | "difficulty"
+  | "mode"
   | "matchesWon"
   | "matchesPlayed"
   | "won"
@@ -44,13 +45,21 @@ export interface CareerExtras {
 
 export interface CareerStats extends CareerExtras {
   runsFinished: number;
+  /**
+   * Gauntlet runs finished: the ones that can be won, so the run win rate
+   * is counted over these. An endless run is never won.
+   */
+  gauntletRuns: number;
   runsWon: number;
   /** Runs won on each tier exactly. */
   runsWonOn: Record<DifficultyId, number>;
   matchesWon: number;
   matchesPlayed: number;
   bestMatch: number;
+  /** The best score a gauntlet run added up to; endless runs have no end to theirs. */
   bestRun: number;
+  /** The most matches one endless run won. */
+  deepestEndless: number;
   /** The most matches one run won. */
   mostWins: number;
   /** Matches in which every round goal went to the player. */
@@ -79,12 +88,14 @@ export function careerOf(
   const stats: CareerStats = {
     ...extras,
     runsFinished: runs.length,
+    gauntletRuns: 0,
     runsWon: 0,
     runsWonOn: NO_TIERS(),
     matchesWon: 0,
     matchesPlayed: 0,
     bestMatch: 0,
     bestRun: 0,
+    deepestEndless: 0,
     mostWins: 0,
     sweeps: 0,
     mostReclaimed: 0,
@@ -99,7 +110,12 @@ export function careerOf(
     stats.matchesWon += run.matchesWon;
     stats.matchesPlayed += run.matchesPlayed;
     stats.bestMatch = Math.max(stats.bestMatch, run.bestMatchScore);
-    stats.bestRun = Math.max(stats.bestRun, run.totalScore);
+    if (run.mode === "endless") {
+      stats.deepestEndless = Math.max(stats.deepestEndless, run.matchesWon);
+    } else {
+      stats.gauntletRuns += 1;
+      stats.bestRun = Math.max(stats.bestRun, run.totalScore);
+    }
     stats.mostWins = Math.max(stats.mostWins, run.matchesWon);
     stats.sweeps += run.goalsSwept;
     stats.mostReclaimed = Math.max(stats.mostReclaimed, run.reclaimed);

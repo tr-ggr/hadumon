@@ -1,6 +1,7 @@
 /**
  * The decks the rivals play. A rival's deck is the size a run deck is by the
- * same match: 24 cards, and one more for each match already played. It is
+ * same match: 24 cards, and one more for each match already played, up to
+ * the 32 a built deck holds (only an endless run gets that far). It is
  * drawn to the rarity mix of the deck the player built, so a player who
  * brings rares meets rares, and from the cats the player owns, so an account
  * never meets a cat it could not have. Half of it is its clan's element and
@@ -53,6 +54,11 @@ export function rarityMix(
   }
   mix.common = size - RARITIES.reduce((sum, r) => sum + mix[r], 0);
   return mix;
+}
+
+/** Cards in the deck of the rival at `matchIndex`. */
+export function rivalDeckSize(matchIndex: number): number {
+  return RIVAL_DECK + Math.min(Math.max(0, matchIndex), STOLEN);
 }
 
 /**
@@ -109,7 +115,7 @@ export function rivalDeck(
   built: readonly string[],
 ): string[] {
   const theme = themeOf(rivalId);
-  const size = RIVAL_DECK + matchIndex;
+  const size = rivalDeckSize(matchIndex);
   const mix = rarityMix(built, size);
   const deck: string[] = [];
   const themed = () =>

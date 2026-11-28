@@ -64,6 +64,13 @@
       "when": 1791281161701,
       "tag": "0008_players_achievements",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795883668225,
+      "tag": "0009_add_run_mode",
+      "breakpoints": true
     }
   ]
 }

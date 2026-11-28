@@ -54,6 +54,7 @@ export function RivalSide({
       <Nameplate
         rivalId={match.rivalId}
         difficulty={difficulty}
+        level={match.rival.level}
         folds={folds}
         // Where the dice the rival takes off the feeder fly to.
         plate={folds}
